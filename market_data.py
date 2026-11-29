@@ -1002,7 +1002,7 @@ class MarketData:
             source = str(item.get("source") or "").strip()
             if is_crypto and source:
                 title = f"{source}: {title}"
-            key = (title, url)
+            key = " ".join(title.lower().split())
             if title and key not in seen:
                 seen.add(key)
                 headlines.append({
@@ -1096,7 +1096,7 @@ class MarketData:
             source = item.get("source") or item.get("source_domain") or ""
             if is_crypto and source:
                 title = f"{source}: {title}"
-            key = (title, url)
+            key = " ".join(title.lower().split())
             if title and key not in seen:
                 seen.add(key)
                 relevance = 0.0

@@ -136,6 +136,11 @@ def row_company_name(row: dict) -> str:
     return ""
 
 
+def headline_identity(title: str) -> str:
+    """Same wording is one headline, even when the feed repeats it on another URL."""
+    return " ".join(str(title or "").lower().split())
+
+
 def headlines_from_news_items(
     news_items: list,
     *,
@@ -157,9 +162,17 @@ def headlines_from_news_items(
             relevance = 0.0
         matched.append((relevance, -index, title, url))
     matched.sort(reverse=True)
-    headlines = [title for _relevance, _index, title, _url in matched[:10]]
-    urls = [url for _relevance, _index, _title, url in matched[:10]]
-    return headlines, urls
+    seen_titles: set[str] = set()
+    unique: list[tuple[str, str]] = []
+    for _relevance, _index, title, url in matched:
+        identity = headline_identity(title)
+        if not identity or identity in seen_titles:
+            continue
+        seen_titles.add(identity)
+        unique.append((title, url))
+        if len(unique) >= 10:
+            break
+    return [title for title, _url in unique], [url for _title, url in unique]
 
 
 def _items_for_titles(news_items: list, headlines: list[str]) -> list[dict]:

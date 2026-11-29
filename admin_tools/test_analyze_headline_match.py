@@ -105,6 +105,33 @@ def test_livepeer_drops_unrelated_macro_headlines() -> None:
     assert urls == ["https://example.com/lpt", "https://example.com/ticker", "https://example.com/body"]
 
 
+def test_duplicate_headline_wording_is_kept_once() -> None:
+    from headline_service import headlines_from_news_items, scrub_stored_headlines
+
+    title = (
+        "Here's Why the Real Bull Case for Take-Two Interactive "
+        "Comes After the Launch of Grand Theft Auto VI (GTA 6)."
+    )
+    items = [
+        {"title": title, "url": "https://example.com/a", "summary": "first"},
+        {"title": f"  {title}  ", "url": "https://example.com/b", "summary": "repeat"},
+        {"title": "Ardmore Road Buys Shares of Take-Two Interactive", "url": "https://example.com/c"},
+    ]
+    titles, urls = headlines_from_news_items(items, ticker="TTWO", company_name="Take-Two Interactive")
+    assert titles == [title, "Ardmore Road Buys Shares of Take-Two Interactive"]
+    assert urls == ["https://example.com/a", "https://example.com/c"]
+
+    row = scrub_stored_headlines({
+        "Ticker": "TTWO",
+        "Company": "Take-Two Interactive",
+        "_headline_texts": [title, title, "Ardmore Road Buys Shares of Take-Two Interactive"],
+        "_headline_urls": ["https://example.com/a", "https://example.com/b", "https://example.com/c"],
+        "Headlines": 3,
+    })
+    assert row["_headline_texts"] == [title, "Ardmore Road Buys Shares of Take-Two Interactive"]
+    assert row["Headlines"] == 2
+
+
 def test_every_market_drops_headlines_that_omit_the_asset() -> None:
     from headline_service import headlines_from_news_items, scrub_stored_headlines
 
@@ -168,6 +195,7 @@ def main() -> int:
         test_news_items_from_snapshot_skips_empty_headline_rows,
         test_snapshot_drops_headlines_that_omit_name_and_ticker,
         test_livepeer_drops_unrelated_macro_headlines,
+        test_duplicate_headline_wording_is_kept_once,
         test_every_market_drops_headlines_that_omit_the_asset,
         test_crypto_close_name_match,
     ]

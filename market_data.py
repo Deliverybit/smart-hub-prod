@@ -788,7 +788,7 @@ class MarketData:
 
         year_low = float(low_series.min())
         year_high = float(high_series.max())
-        if year_low <= 0 or year_low > year_high:
+        if year_low <= 0 or year_low >= year_high:
             print(f"Skip {ticker}: 52-week range is not usable", flush=True)
             return None
         # Crypto daily bars lag the live rate. The rate is the price to show.

@@ -78,6 +78,16 @@ def test_live_headline_gaps():
     assert headline_polarity("Potential decline toward 213.5") == -0.5
     assert headline_polarity("The stock has fallen 10%") == -0.5
     assert headline_polarity("Price target raised to $525 from $518") == 0.5
+    assert headline_polarity("PNC Financial Services Group Inc. stock rises Monday, still underperforms market") == 0.0
+    assert headline_polarity("Gildan stock falls Tuesday, underperforms market") == -0.5
+    assert headline_polarity("Eaton stock: Erste Group cuts rating as liabilities draw focus") == -0.5
+    assert headline_polarity("Eaton stock: USD 1.10 dividend payment due November 27") == 0.0
+    assert headline_polarity("WM acquires Troupe Waste & Recycling") == 0.2
+    assert headline_polarity("192,633 Bank of America Corporation $BAC Shares Sold by Ruffer LLP") == -0.5
+    assert headline_polarity("After exercising options at $110.81, DeSantis sold 2,493 Waste Management (WM) shares") == -0.5
+    assert headline_polarity("Waste Management (WM) Breaks to a New 52-Week High at $244.75") == 0.2
+    assert headline_polarity("How Many Shares of U.S. Bancorp Pay $1,000 a Month in Dividends?") == 0.0
+    assert headline_polarity("PNC sets opening date for Frisco office, eyes more branches in DFW") == 0.2
 
 
 def test_live_screen_headline_gaps():
@@ -337,6 +347,40 @@ def test_summary_cannot_pin_a_clear_or_flat_title_at_minus_one():
     ) == -0.5
 
 
+def test_board_polarity_corrections():
+    assert headline_polarity("Chainlink's (LINK) Death Cross Is Confirmed: Price Analysis") == -0.5
+    assert headline_polarity("The Market Approaches Overselling") == -0.5
+    assert headline_polarity("Bearish Market Hits Critical Fear Levels") == -0.5
+    assert headline_polarity("SEC Says Liquid Staking Doesn't Run Afoul of Securities Laws") == 0.2
+    assert headline_polarity("SEC Exempts Liquid Stakers From Securities Laws") == 0.2
+    assert headline_polarity("Morning Minute: Base Hands Its App Over to Cobie") == 0.0
+    assert headline_polarity("Roundtable analysts rank Bitcoin lower than Ether") == 0.0
+    assert headline_polarity("Goldman Sachs Weighs Trimming Junior Banker Intake by 10%") == -0.5
+    assert headline_polarity("Upstart Holdings, Inc.: 12-Monats-Kursziel auf $30,33 gesenkt") == -0.5
+    assert headline_polarity("UiPath (NYSE:PATH) Stock Quote") == 0.0
+    assert headline_polarity("Eaton Corp. PLC Advanced Charts") == 0.0
+    assert headline_polarity("USB: SEC Form 424B3 filed by U.S. Bancorp") == 0.0
+    assert headline_polarity("After selling 29,565 shares, the CTO holds the rest") == -0.5
+    assert headline_polarity("SoFi EVP sells $134,911 in company stock") == -0.5
+    assert headline_polarity("Cadence Sees AI Chip R&D Fueling Growth, Even if Spending Slows") == 0.2
+    assert headline_polarity("Guggenheim Starts Coverage: Booking Rated Buy") == 0.2
+    assert headline_polarity("These Return Metrics Don't Make ITV Look Too Strong") == -0.5
+    assert headline_polarity("Deutsche Bank cuts AB Foods to Sell on consumer risk") == -0.5
+    assert headline_polarity("Cranswick invests in UK pork firm The Jolly Hog") == 0.2
+    assert headline_polarity("Q2 Results Leave Argos Losses In Focus") == -0.5
+    assert headline_polarity("Canada Goose Sees a More Significant Dip Than Broader Market") == -0.5
+    assert headline_polarity("US-Canada trade war weighs on steel") == -0.5
+    assert headline_polarity("Empire Stock Could Be 21% Above Fair Value") == -0.5
+    assert headline_polarity("Empire Stock Looks Overvalued Against Its Earnings") == -0.5
+    assert headline_polarity("Enbridge Raises Dividend by 3.1%") == 0.2
+    assert headline_polarity("Volatility Drops as Small Caps Lead Midweek Advance") != -0.5
+    assert headline_polarity("Suncor Energy Appoints Max Chan As CFO") == 0.0
+    assert headline_polarity("Our Pick Of The Best Canadian Dividend Stocks") == 0.2
+    assert headline_polarity("Coinbase launches a board to assess quantum computing threat to crypto") == -0.5
+    assert headline_polarity("Charles Schwab Expands Crypto Trading to SOL and LINK") == 0.2
+    assert headline_polarity("a16z Invests $50M in Solana Staking Protocol Jito") == 0.2
+
+
 def test_gildan_average_is_bearish():
     headlines = [
         "DEADLINE ALERT for Gildan: Securities Fraud Class Actions",
@@ -367,5 +411,6 @@ if __name__ == "__main__":
     test_keywords_do_not_fire_on_the_wrong_meaning()
     test_flat_headline_uses_provider_ticker_score()
     test_summary_cannot_pin_a_clear_or_flat_title_at_minus_one()
+    test_board_polarity_corrections()
     test_gildan_average_is_bearish()
     print("ok")

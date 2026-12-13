@@ -47,6 +47,8 @@ _MILD_NEGATIVE = (
     "rated \"reduce\"",
     "reduce rating",
     "downgrade",
+    "cuts rating",
+    "cut rating",
     "recall",
     "slump",
     "investigation",
@@ -162,6 +164,22 @@ _MILD_NEGATIVE = (
     "disconnected",
     "911 calls",
     "breakdown",
+    "death cross",
+    "overselling",
+    "oversold",
+    "bearish",
+    "fear levels",
+    "trimming",
+    "trade war",
+    "overvalued",
+    "above fair value",
+    "significant dip",
+    "losses in focus",
+    "theft",
+    "warning on",
+    "warns",
+    "outage",
+    "threat to",
 )
 
 _STRONG_POSITIVE = (
@@ -250,6 +268,9 @@ _MILD_POSITIVE = (
     "revenues rise",
     "shareholder return",
     "month high",
+    "52-week high",
+    "more branches",
+    "opening date",
     "in grants",
     "shares bought",
     "stock bought",
@@ -290,6 +311,20 @@ _MILD_POSITIVE = (
     "trust charter",
     "team up",
     "buying opportunity",
+    "rated buy",
+    "fueling growth",
+    "doesn't run afoul",
+    "exempts",
+    "gaining strength",
+    "gaining strengh",
+    "bullishness",
+    "supported by",
+    "raises dividend",
+    "raised its payout",
+    "poised for growth",
+    "whales are buying",
+    "are exploding",
+    "expands crypto",
 )
 
 _BOOST_WORDS = ("surge", "rally", "record", "breakout")
@@ -306,7 +341,30 @@ def _declares_dividend(text: str) -> bool:
 
 
 def _sells_shares(text: str) -> bool:
-    return "shares" in text and re.search(r"\bsells\b|\bsold\b", text) is not None
+    holding = re.search(r"\b(shares|stock)\b", text) is not None
+    if not holding:
+        return False
+    if re.search(r"\bsells\b|\bsold\b|\bselling\b", text):
+        return True
+    return re.search(r"\b(planned|proposed)\s+sale\b", text) is not None
+
+
+def _rose_but_lagged(text: str) -> bool:
+    """'Stock rises, still underperforms' is a mixed day, not a rating cut."""
+    return "underperforms" in text and re.search(r"\b(rises|rose|rising)\b", text) is not None
+
+
+def _acquires_business(text: str) -> bool:
+    return re.search(r"\bacquires\b", text) is not None and not re.search(
+        r"\b(shares|stake|stock)\b", text
+    )
+
+
+def _dividend_payment(text: str) -> bool:
+    """A scheduled dividend date is not a cut or a miss."""
+    return "dividend" in text and re.search(r"\bpayment\b|\bdue\b", text) is not None and not re.search(
+        r"\b(cut|miss|suspend)", text
+    )
 
 
 def _institutions_bought(text: str) -> bool:
@@ -380,7 +438,7 @@ def _plaintiff_alert(text: str) -> bool:
 def _filing_notice(text: str) -> bool:
     if "seasonal return" in text or "appropriate steps" in text:
         return True
-    return re.search(r"\bform\s+(4|8\.3|8-?k|10-q|424b2|fwp|f-10)\b", text) is not None
+    return re.search(r"\bform\s+(4|8\.3|8-?k|10-q|424b2|424b3|fwp|f-10)\b", text) is not None
 
 
 def _raises_forecast(text: str) -> bool:
@@ -553,6 +611,61 @@ def _avoid_the_stock(text: str) -> bool:
     return re.search(r"\bavoid\b", text) is not None and re.search(r"\bstocks?\b", text) is not None
 
 
+def _kursziel_cut(text: str) -> bool:
+    """German 'Kursziel ... gesenkt' is a lowered price target."""
+    return "kursziel" in text and "gesenkt" in text
+
+
+def _cuts_to_sell(text: str) -> bool:
+    return re.search(r"\bcuts?\b", text) is not None and "to sell" in text
+
+
+def _not_that_strong(text: str) -> bool:
+    return re.search(r"\b(don't|doesn't|do not)\s+make\b", text) is not None
+
+
+def _invests(text: str) -> bool:
+    return re.search(r"\binvests\b", text) is not None
+
+
+def _quote_page(text: str) -> bool:
+    """A quote, chart, or reference page is not a market call."""
+    return any(
+        phrase in text
+        for phrase in (
+            "stock quote",
+            "price and data",
+            "advanced charts",
+            "volatility & greeks",
+            "volatility and greeks",
+            "mine guide",
+        )
+    )
+
+
+def _volatility_eases(text: str) -> bool:
+    return "volatility" in text and re.search(r"\b(drop|drops|dropped)\b", text) is not None
+
+
+def _ranking(text: str) -> bool:
+    """'Rank X lower than Y' is an ordering, not a price decline."""
+    return re.search(r"\brank\b", text) is not None
+
+
+def _hands_over(text: str) -> bool:
+    return "hands its" in text or "hands it over" in text
+
+
+def _executive_appointment(text: str) -> bool:
+    return re.search(r"\bappoints\b", text) is not None and re.search(
+        r"\b(cfo|ceo|chair|director)\b", text
+    ) is not None
+
+
+def _best_stock_list(text: str) -> bool:
+    return "best" in text and re.search(r"\bstocks\b", text) is not None
+
+
 def _announces_distribution(text: str) -> bool:
     return "distribution" in text and "announc" in text
 
@@ -612,6 +725,10 @@ def ruled_polarity(headline: str) -> float | None:
         return 0.0
     scored = _without_benign_drops(text)
     scored = re.sub(r"\bdeclin\w*\s+to\b", " ", scored) if _declines_to_act(scored) else scored
+    if _volatility_eases(scored):
+        scored = re.sub(r"\b(drop|drops|dropped)\b", " ", scored)
+    if _rose_but_lagged(text):
+        return 0.0
     if (
         any(_has_phrase(scored, phrase) for phrase in _MILD_NEGATIVE)
         or _price_fall(scored)
@@ -632,6 +749,9 @@ def ruled_polarity(headline: str) -> float | None:
         or _analyst_cut(text)
         or _loses_ground(text)
         or _avoid_the_stock(text)
+        or _kursziel_cut(text)
+        or _cuts_to_sell(text)
+        or _not_that_strong(text)
     ):
         return -0.5
     if (
@@ -650,11 +770,11 @@ def ruled_polarity(headline: str) -> float | None:
     quoted_up = _quoted_percent_up(text)
     if quoted_up:
         return quoted_up
-    if _declares_dividend(text) or _announces_dividend(text) or _announces_distribution(text) or _creates_jobs(text) or _commercial_win(text) or _bullish_outlook(text) or _secures_funding(text) or _secures_deal(text) or _priced_contract(text) or _institutions_bought(text) or _holders_up_percent(text) or any(
+    if _declares_dividend(text) or _announces_dividend(text) or _announces_distribution(text) or _creates_jobs(text) or _commercial_win(text) or _bullish_outlook(text) or _secures_funding(text) or _secures_deal(text) or _priced_contract(text) or _institutions_bought(text) or _holders_up_percent(text) or _acquires_business(text) or _invests(text) or _best_stock_list(text) or any(
         _has_phrase(text, phrase) for phrase in _MILD_POSITIVE
     ):
         return 0.2
-    if quoted_up == 0.0 or _comparison_question(text) or _filing_notice(text) or _gift_to_charity(text) or _early_warning_filing(text):
+    if quoted_up == 0.0 or _comparison_question(text) or "?" in text or _dividend_payment(text) or _filing_notice(text) or _gift_to_charity(text) or _early_warning_filing(text) or _quote_page(text) or _ranking(text) or _hands_over(text) or _executive_appointment(text):
         return 0.0
     return None
 

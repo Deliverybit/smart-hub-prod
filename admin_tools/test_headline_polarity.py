@@ -373,10 +373,19 @@ def test_board_polarity_corrections():
     assert headline_polarity("Empire Stock Could Be 21% Above Fair Value") == -0.5
     assert headline_polarity("Empire Stock Looks Overvalued Against Its Earnings") == -0.5
     assert headline_polarity("Enbridge Raises Dividend by 3.1%") == 0.2
-    assert headline_polarity("Volatility Drops as Small Caps Lead Midweek Advance") != -0.5
+    assert headline_polarity("Volatility Drops as Small Caps Lead Midweek Advance") == 0.2
     assert headline_polarity("Suncor Energy Appoints Max Chan As CFO") == 0.0
     assert headline_polarity("Our Pick Of The Best Canadian Dividend Stocks") == 0.2
-    assert headline_polarity("Coinbase launches a board to assess quantum computing threat to crypto") == -0.5
+    assert headline_polarity("Coinbase launches a board to assess quantum computing threat to crypto") == 0.0
+    assert headline_polarity("SoFi Stock Rebounds After Slumping To 52-Week Low") == 0.2
+    assert headline_polarity("Morning Minute: Crypto Soars, Oil Tumbles on 2-Week Ceasefire") == 0.2
+    assert headline_polarity("Taylor Wimpey Stock Looks Like A Bargain On A 40% Slide") == 0.2
+    assert headline_polarity("CAPREIT Stock Still Looks Undervalued Despite A 35% Fall") == 0.2
+    assert headline_polarity("A planned 27,404-share sale leaves the legal chief with 1,066,107 directly held shares") == -0.5
+    assert headline_polarity("This will be the largest property downturn in 50+ years") == -0.5
+    assert headline_polarity("Should J Sainsbury Investors Worry About Its Warning On Supermarket Taxes?") == 0.0
+    assert headline_polarity("Has Open Text Fallen Far Enough To Look Cheap?") == 0.0
+    assert headline_polarity("ITV May Be 43% Undervalued As Ad Demand Weakens") == -0.5
     assert headline_polarity("Charles Schwab Expands Crypto Trading to SOL and LINK") == 0.2
     assert headline_polarity("a16z Invests $50M in Solana Staking Protocol Jito") == 0.2
 

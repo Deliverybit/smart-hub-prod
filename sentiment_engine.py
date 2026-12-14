@@ -180,6 +180,7 @@ _MILD_NEGATIVE = (
     "warns",
     "outage",
     "threat to",
+    "downturn",
 )
 
 _STRONG_POSITIVE = (
@@ -346,7 +347,7 @@ def _sells_shares(text: str) -> bool:
         return False
     if re.search(r"\bsells\b|\bsold\b|\bselling\b", text):
         return True
-    return re.search(r"\b(planned|proposed)\s+sale\b", text) is not None
+    return re.search(r"\b(planned|proposed)\b.{0,48}\bsale\b", text) is not None
 
 
 def _rose_but_lagged(text: str) -> bool:
@@ -670,6 +671,28 @@ def _announces_distribution(text: str) -> bool:
     return "distribution" in text and "announc" in text
 
 
+def _rebounds(text: str) -> bool:
+    """A rebound is the event. The earlier slump or low is the setup."""
+    return re.search(r"\brebounds?\b", text) is not None
+
+
+def _soars(text: str) -> bool:
+    """'Crypto soars, oil tumbles' is the rally. The other asset's drop is not the call."""
+    return re.search(r"\bsoars?\b", text) is not None
+
+
+def _cheap_despite_the_drop(text: str) -> bool:
+    """A bargain or 'undervalued despite the fall' is the bullish claim."""
+    if "bargain" in text:
+        return True
+    return "undervalued" in text and "despite" in text
+
+
+def _assesses_a_risk(text: str) -> bool:
+    """A board launched to assess a threat is not the threat itself."""
+    return "assess" in text and "threat" in text
+
+
 def _comparison_question(text: str) -> bool:
     """Horse-race headlines. The word 'better' is not a rating change."""
     if "?" not in text:
@@ -726,11 +749,16 @@ def ruled_polarity(headline: str) -> float | None:
     scored = _without_benign_drops(text)
     scored = re.sub(r"\bdeclin\w*\s+to\b", " ", scored) if _declines_to_act(scored) else scored
     if _volatility_eases(scored):
-        scored = re.sub(r"\b(drop|drops|dropped)\b", " ", scored)
+        return 0.2
     if _rose_but_lagged(text):
         return 0.0
+    if _rebounds(text) or _soars(text) or _cheap_despite_the_drop(text):
+        return 0.2
+    if _assesses_a_risk(text):
+        scored = scored.replace("threat to", " ")
+    negative_phrases = () if "?" in text else _MILD_NEGATIVE
     if (
-        any(_has_phrase(scored, phrase) for phrase in _MILD_NEGATIVE)
+        any(_has_phrase(scored, phrase) for phrase in negative_phrases)
         or _price_fall(scored)
         or _sells_shares(scored)
         or _lowers_price_target(text)
@@ -774,7 +802,7 @@ def ruled_polarity(headline: str) -> float | None:
         _has_phrase(text, phrase) for phrase in _MILD_POSITIVE
     ):
         return 0.2
-    if quoted_up == 0.0 or _comparison_question(text) or "?" in text or _dividend_payment(text) or _filing_notice(text) or _gift_to_charity(text) or _early_warning_filing(text) or _quote_page(text) or _ranking(text) or _hands_over(text) or _executive_appointment(text):
+    if quoted_up == 0.0 or _comparison_question(text) or "?" in text or _assesses_a_risk(text) or _dividend_payment(text) or _filing_notice(text) or _gift_to_charity(text) or _early_warning_filing(text) or _quote_page(text) or _ranking(text) or _hands_over(text) or _executive_appointment(text):
         return 0.0
     return None
 
